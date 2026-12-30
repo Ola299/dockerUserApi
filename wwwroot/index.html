@@ -1,0 +1,1548 @@
+﻿
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UserTaskApi - Panel administracyjny</title>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --dark: #172554;
+            --bg: #f1f5f9;
+            --white: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --green: #059669;
+            --red: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        header {
+            background: var(--dark);
+            color: white;
+            padding: 18px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+            header h1 {
+                margin: 0;
+                font-size: 24px;
+            }
+
+            header p {
+                margin: 5px 0 0;
+                color: #cbd5e1;
+            }
+
+        .status {
+            padding: 9px 14px;
+            border-radius: 20px;
+            background: #334155;
+            font-size: 13px;
+        }
+
+        .layout {
+            display: flex;
+            min-height: calc(100vh - 75px);
+        }
+
+        .sidebar {
+            width: 245px;
+            flex-shrink: 0;
+            background: white;
+            padding: 22px 14px;
+            border-right: 1px solid var(--border);
+        }
+
+            .sidebar h3 {
+                font-size: 12px;
+                color: var(--muted);
+                padding-left: 12px;
+                text-transform: uppercase;
+            }
+
+            .sidebar button {
+                display: block;
+                width: 100%;
+                text-align: left;
+                background: transparent;
+                color: #475569;
+                margin: 4px 0;
+            }
+
+                .sidebar button:hover,
+                .sidebar button.active {
+                    background: #dbeafe;
+                    color: #1d4ed8;
+                }
+
+        main {
+            flex: 1;
+            padding: 28px;
+            min-width: 0;
+        }
+
+        .page {
+            display: none;
+        }
+
+            .page.active {
+                display: block;
+            }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            margin-bottom: 24px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,minmax(190px,1fr));
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000008;
+            margin-bottom: 18px;
+            border: 1px solid #edf0f5;
+        }
+
+            .card h3 {
+                margin-top: 0;
+            }
+
+        .stat {
+            font-size: 30px;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 12px 0;
+        }
+
+        button {
+            border: none;
+            border-radius: 7px;
+            padding: 11px 16px;
+            background: var(--primary);
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 3px;
+        }
+
+            button:hover {
+                opacity: .85;
+            }
+
+            button:disabled {
+                opacity: .5;
+                cursor: not-allowed;
+            }
+
+        .btn-green {
+            background: var(--green);
+        }
+
+        .btn-red {
+            background: var(--red);
+        }
+
+        .btn-gray {
+            background: #64748b;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            margin: 7px 0 16px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        textarea {
+            min-height: 135px;
+            font-family: Consolas, monospace;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 500px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        pre {
+            background: #0f172a;
+            color: #a7f3d0;
+            padding: 17px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            overflow: auto;
+            max-height: 450px;
+            min-height: 100px;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 7px;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .auth-warning {
+            display: none;
+            margin-top: 18px;
+            padding: 16px 20px;
+            background: #fff1f2;
+            border: 1px solid #fda4af;
+            border-left: 6px solid #e11d48;
+            border-radius: 10px;
+            color: #9f1239;
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.5;
+            box-shadow: 0 4px 12px rgba(159, 18, 57, 0.10);
+        }
+
+            .auth-warning strong {
+                display: block;
+                margin-bottom: 3px;
+                font-size: 16px;
+            }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .small {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        a {
+            color: var(--primary);
+        }
+
+        footer {
+            color: var(--muted);
+            text-align: center;
+            padding: 18px;
+            font-size: 12px;
+        }
+
+        @media(max-width:750px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(2,1fr);
+                gap: 4px;
+            }
+
+                .sidebar h3 {
+                    grid-column: 1/-1;
+                }
+
+            main {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <h1>⚡ UserTaskApi</h1>
+            <p>System zarządzania użytkownikami i zadaniami</p>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <div class="status" id="authHeaderStatus">🔴 Niezalogowany</div>
+            <button class="btn-gray" id="headerLogoutButton" onclick="clearToken()" style="display:none">Wyloguj</button>
+            <div class="status" id="apiStatus">⚪ Sprawdzanie API...</div>
+        </div>
+    </header>
+
+    <div class="layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <h3>Menu główne</h3>
+
+            <button class="active" data-page="dashboard"
+                    onclick="showPage('dashboard',this)">
+                🏠 Dashboard
+            </button>
+
+            <button data-page="users"
+                    onclick="showPage('users',this)">
+                👥 Użytkownicy
+            </button>
+
+            <button data-page="addUser"
+                    onclick="showPage('addUser',this)">
+                ➕ Dodaj użytkownika
+            </button>
+
+            <button data-page="editUser"
+                    onclick="showPage('editUser',this)">
+                ✏️ Edytuj użytkownika
+            </button>
+
+            <button data-page="deleteUser"
+                    onclick="showPage('deleteUser',this)">
+                🗑 Usuń użytkownika
+            </button>
+
+            <button data-page="tasks"
+                    onclick="showPage('tasks',this)">
+                📋 Zadania
+            </button>
+
+            <button data-page="reports"
+                    onclick="showPage('reports',this)">
+                📊 Raporty
+            </button>
+
+            <h3>Bezpieczeństwo</h3>
+
+            <button data-page="login"
+                    onclick="showPage('login',this)">
+                🔐 Logowanie
+            </button>
+
+            <button data-page="token"
+                    onclick="showPage('token',this)">
+                🔑 JWT Token
+            </button>
+
+            <h3>System</h3>
+
+            <button data-page="api"
+                    onclick="showPage('api',this)">
+                ⚙ API / JSON
+            </button>
+
+            <button onclick="openSwagger()">📖 Swagger</button>
+
+        </aside>
+
+        <!-- MAIN -->
+        <main>
+
+            <!-- DASHBOARD -->
+            <section id="dashboard" class="page active">
+
+                <h2>Dashboard</h2>
+                <p class="subtitle">Witamy w panelu administracyjnym UserTaskApi.</p>
+
+                <div class="cards">
+
+                    <div class="card">
+                        <h3>👥 Użytkownicy</h3>
+                        <div class="stat" id="userCount">--</div>
+                        <button onclick="loadUsers()">Odśwież</button>
+                    </div>
+
+                    <div class="card">
+                        <h3>🟢 Status API</h3>
+                        <div class="stat" id="healthStatus">--</div>
+                        <button onclick="checkHealth()">Sprawdź</button>
+                    </div>
+
+                    <div class="card">
+                        <h3>🔐 Autoryzacja</h3>
+                        <div class="stat" id="authStatus" style="font-size:20px">Niezalogowany</div>
+                        <div id="authUserInfo" class="small">Brak aktywnej sesji.</div>
+                        <button onclick="showPage('login')">Zaloguj</button>
+                        <button class="btn-red" id="dashboardLogoutButton" onclick="clearToken()" style="display:none">Wyloguj</button>
+                    </div>
+
+                </div>
+
+                <div class="card">
+                    <h3>Szybkie działania</h3>
+                    <button class="btn-green" onclick="showPage('addUser')">
+                        ➕ Dodaj użytkownika
+                    </button>
+                    <button onclick="showPage('users')">
+                        Lista użytkowników
+                    </button>
+                    <button onclick="showPage('tasks')">
+                        Zarządzanie zadaniami
+                    </button>
+                    <button onclick="showPage('reports')">
+                        Raporty
+                    </button>
+                </div>
+
+            </section>
+
+            <!-- USERS -->
+            <section id="users" class="page">
+
+                <h2>Użytkownicy</h2>
+                <p class="subtitle">Lista użytkowników zapisanych w bazie danych.</p>
+
+                <div class="card">
+                    <button onclick="loadUsers()">🔄 Pobierz użytkowników</button>
+                    <div id="usersAuthWarning" class="auth-warning" role="alert" aria-live="polite">
+                        <strong>Brak autoryzacji</strong>
+                        Zaloguj się, aby pobrać listę użytkowników. Jeśli wcześniej się logowałeś, zaloguj się ponownie.
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Username</th>
+                                    <th>Imię</th>
+                                    <th>Nazwisko</th>
+                                    <th>Email</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTable">
+                                <tr><td colspan="5">Kliknij Pobierz użytkowników.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Wyszukaj użytkownika</h3>
+                    <label>ID użytkownika (GUID)</label>
+                    <input id="searchUserId" placeholder="Wprowadź GUID">
+                    <button onclick="getUser()">Szukaj</button>
+                </div>
+
+            </section>
+
+            <!-- ADD USER -->
+            <section id="addUser" class="page">
+
+                <h2>Dodaj użytkownika</h2>
+                <p class="subtitle">Utwórz nowe konto w systemie.</p>
+
+                <div class="card">
+
+                    <h3>📝 Formularz rejestracji</h3>
+
+                    <label>Imię</label>
+                    <input id="regFirstName" placeholder="Np. Jan" autocomplete="given-name">
+
+                    <label>Nazwisko</label>
+                    <input id="regLastName" placeholder="Np. Kowalski" autocomplete="family-name">
+
+                    <label>Adres e-mail</label>
+                    <input id="regEmail" type="email" placeholder="jan@example.com" autocomplete="email">
+
+                    <label>Hasło</label>
+                    <input id="regPassword" type="password" placeholder="Wprowadź hasło" autocomplete="new-password">
+
+                    <button class="btn-green" id="registerButton" onclick="registerUser()">
+                        ➕ Utwórz użytkownika
+                    </button>
+
+                    <div id="registerMessage" class="message"></div>
+
+                    <p class="small">
+                        Nazwa użytkownika (Username) jest generowana automatycznie
+                        przez backend na podstawie imienia i nazwiska.
+                    </p>
+
+                </div>
+
+            </section>
+
+            <!-- EDIT USER -->
+            <section id="editUser" class="page">
+
+                <h2>Edytuj użytkownika</h2>
+                <p class="subtitle">Aktualizuj dane istniejącego użytkownika.</p>
+
+                <div class="card">
+
+                    <label>ID użytkownika (GUID)</label>
+                    <input id="editId" placeholder="Wprowadź GUID">
+
+                    <label>Imię</label>
+                    <input id="editFirstName" placeholder="Nowe imię">
+
+                    <label>Nazwisko</label>
+                    <input id="editLastName" placeholder="Nowe nazwisko">
+
+                    <label>Email</label>
+                    <input id="editEmail" type="email" placeholder="Nowy email">
+
+                    <label>Nowe hasło (opcjonalnie)</label>
+                    <input id="editPassword" type="password" placeholder="Pozostaw puste, aby nie zmieniać">
+
+                    <button onclick="updateUser()">💾 Zapisz zmiany</button>
+                    <div id="editMessage" class="message"></div>
+
+                </div>
+
+            </section>
+
+            <!-- DELETE USER -->
+            <section id="deleteUser" class="page">
+
+                <h2>Usuń użytkownika</h2>
+                <p class="subtitle">Usuń konto użytkownika z systemu. Tej operacji nie można cofnąć.</p>
+
+                <div class="card">
+                    <h3>🗑 Usuwanie użytkownika</h3>
+
+                    <label for="deleteId">ID użytkownika (GUID)</label>
+                    <input id="deleteId" placeholder="Wprowadź GUID">
+
+                    <button class="btn-red" onclick="deleteUser()">🗑 Usuń użytkownika</button>
+                    <p class="small">Przed usunięciem sprawdź, czy podany identyfikator należy do właściwego użytkownika.</p>
+                </div>
+
+            </section>
+
+            <!-- TASKS -->
+            <section id="tasks" class="page">
+
+                <h2>Zarządzanie zadaniami</h2>
+                <p class="subtitle">Tworzenie i wyszukiwanie zadań.</p>
+
+                <div class="card">
+                    <h3>➕ Dodaj zadanie</h3>
+
+                    <label for="taskTitle">Tytuł zadania</label>
+                    <input id="taskTitle" type="text" maxlength="200"
+                           placeholder="Np. Informatyka – zadanie 1">
+
+                    <label for="taskDescription">Opis zadania</label>
+                    <textarea id="taskDescription"
+                              placeholder="Opisz, co należy wykonać..."></textarea>
+
+                    <label for="taskUserId">Przypisz zadanie do użytkownika</label>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                        <select id="taskUserId" style="flex:1;min-width:240px;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;margin:7px 0 16px;font-size:14px;background:white">
+                            <option value="">Najpierw pobierz użytkowników...</option>
+                        </select>
+                        <button type="button" class="btn-gray" onclick="loadTaskUsers()">🔄 Odśwież listę</button>
+                    </div>
+
+                    <button class="btn-green" id="createTaskButton" onclick="createTask()">
+                        ➕ Utwórz zadanie
+                    </button>
+                    <button class="btn-gray" onclick="clearTaskForm()">Wyczyść formularz</button>
+
+                    <div id="taskMessage" class="message"></div>
+                    <p class="small">
+                        Formularz odpowiada polom widocznym w Swagger dla POST /api/Tasks:
+                        title, description i userId. Utworzenie zadania wymaga tokenu JWT.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <h3>🔎 Znajdź zadanie</h3>
+
+                    <label>ID zadania</label>
+                    <input id="taskId" placeholder="Wprowadź ID">
+
+                    <button onclick="getTask()">Wyszukaj</button>
+                </div>
+
+            </section>
+
+            <!-- REPORTS -->
+            <section id="reports" class="page">
+
+                <h2>Raporty</h2>
+                <p class="subtitle">Raport nowych użytkowników oraz przegląd i filtrowanie zadań.</p>
+
+                <div class="card">
+                    <h3>📊 Nowi użytkownicy</h3>
+                    <div class="cards">
+                        <div>
+                            <label for="reportFrom">Data od</label>
+                            <input id="reportFrom" type="date">
+                        </div>
+                        <div>
+                            <label for="reportTo">Data do</label>
+                            <input id="reportTo" type="date">
+                        </div>
+                    </div>
+                    <button onclick="loadReport()">Generuj raport</button>
+                    <div id="reportAuthWarning" class="auth-warning" role="alert" aria-live="polite">
+                        <strong>Brak autoryzacji</strong>
+                        Zaloguj się, aby wygenerować raport. Jeśli wcześniej się logowałeś, zaloguj się ponownie.
+                    </div>
+                    <div id="reportMessage" class="message"></div>
+                    <div id="newUsersReportResult" class="small"></div>
+                </div>
+
+                <div class="card">
+                    <h3>📋 Raport zadań</h3>
+                    <p class="small">Pobierz zadania z bazy, a następnie filtruj po tytule, opisie lub danych użytkownika.</p>
+
+                    <label for="taskReportSearch">Filtruj zadania</label>
+                    <input id="taskReportSearch" type="search"
+                           placeholder="Wpisz fragment tytułu, opisu, imienia, nazwiska lub e-maila..."
+                           oninput="filterTasksReport()">
+
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+                        <button onclick="loadTasksReport()">🔄 Pobierz / odśwież zadania</button>
+                        <span id="tasksReportCount" class="small">Nie pobrano jeszcze zadań.</span>
+                    </div>
+
+                    <div id="tasksReportMessage" class="message"></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID zadania</th>
+                                    <th>Tytuł</th>
+                                    <th>Opis</th>
+                                    <th>Użytkownik</th>
+                                    <th>Email</th>
+                                    <th>ID użytkownika</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tasksReportTable">
+                                <tr><td colspan="6">Kliknij „Pobierz / odśwież zadania”.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- LOGIN -->
+            <section id="login" class="page">
+
+                <h2>Logowanie</h2>
+                <p class="subtitle">Zaloguj się do UserTaskApi.</p>
+
+                <div class="card">
+
+                    <label>Adres e-mail</label>
+                    <input id="loginEmail" type="email" placeholder="Email">
+
+                    <label>Hasło</label>
+                    <input id="loginPassword" type="password" placeholder="Hasło">
+
+                    <button onclick="loginUser()">🔐 Zaloguj</button>
+
+                    <div id="loginMessage" class="message"></div>
+
+                </div>
+
+            </section>
+
+            <!-- TOKEN -->
+            <section id="token" class="page">
+
+                <h2>JWT Authentication</h2>
+                <p class="subtitle">Zarządzanie tokenem dostępu.</p>
+
+                <div class="card">
+
+                    <label>Token JWT</label>
+                    <textarea id="tokenInput" placeholder="Wklej token JWT"></textarea>
+
+                    <button onclick="saveToken()">Zapisz token</button>
+                    <button class="btn-red" onclick="clearToken()">Wyloguj / Usuń token</button>
+
+                    <p class="small">
+                        Token jest przechowywany w bieżącej sesji przeglądarki.
+                    </p>
+
+                </div>
+
+            </section>
+
+            <!-- API -->
+            <section id="api" class="page">
+
+                <h2>API / JSON</h2>
+                <p class="subtitle">Podgląd odpowiedzi serwera.</p>
+
+                <div class="card">
+
+                    <button onclick="clearResult()" class="btn-gray">Wyczyść wynik</button>
+                    <button onclick="openSwagger()">Otwórz Swagger</button>
+
+                    <pre id="result">Oczekiwanie na zapytanie API...</pre>
+
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+
+    <footer>
+        UserTaskApi © 2026 | ASP.NET Core 9 | SQL Server | JWT
+    </footer>
+
+    <script>
+
+// --------------------------------------------------
+// CONFIGURATION
+// --------------------------------------------------
+
+const API = window.location.origin;
+
+let token = sessionStorage.getItem("jwtToken") || "";
+let allTasksForReport = [];
+
+document.getElementById("tokenInput").value = token;
+
+updateAuthStatus();
+
+// --------------------------------------------------
+// NAVIGATION
+// --------------------------------------------------
+
+function showPage(id, button) {
+
+                                    document.querySelectorAll(".page").forEach(page => {
+                                        page.classList.remove("active");
+                                    });
+
+                                    document.getElementById(id).classList.add("active");
+
+                                    if (id === "tasks") {
+                                        loadTaskUsers();
+                                    }
+                                    if (id === "reports") {
+                                        loadTasksReport();
+                                    }
+
+                                    document.querySelectorAll(".sidebar button").forEach(btn => {
+                                        btn.classList.remove("active");
+                                    });
+
+                                    if (button) {
+                                        button.classList.add("active");
+                                    } else {
+                                        const menuButton = document.querySelector(
+                                            `.sidebar button[data-page="${id}"]`
+                                        );
+
+                                        if (menuButton) menuButton.classList.add("active");
+                                    }
+}
+
+// --------------------------------------------------
+// API REQUEST
+// --------------------------------------------------
+
+async function request(path, method = "GET", body = null) {
+
+                                    const headers = {};
+
+                                    if (body !== null) {
+                                        headers["Content-Type"] = "application/json";
+                                    }
+
+                                    if (token) {
+                                        headers["Authorization"] = "Bearer " + token;
+                                    }
+
+                                    try {
+
+                                        const response = await fetch(API + path, {
+                                            method,
+                                            headers,
+                                            body: body === null ? null : JSON.stringify(body)
+                                        });
+
+                                        const text = await response.text();
+
+                                        let data = text;
+
+                                        try {
+                                            data = text ? JSON.parse(text) : null;
+                                        } catch {}
+
+                                        showResult({
+                                            status: response.status,
+                                            statusText: response.statusText,
+                                            success: response.ok,
+                                            response: data
+                                        });
+
+                                        if (response.status === 401 && token) {
+                                            updateAuthStatus("Serwer odrzucił token (401). Zaloguj się ponownie.");
+                                        }
+
+                                        return {
+                                            ok: response.ok,
+                                            status: response.status,
+                                            data
+                                        };
+
+                                    } catch (error) {
+
+                                        showResult({
+                                            error: "Błąd połączenia z API",
+                                            details: error.message
+                                        });
+
+                                        return {
+                                            ok: false,
+                                            status: 0,
+                                            data: null
+                                        };
+                                    }
+}
+
+// --------------------------------------------------
+// API RESULT
+// --------------------------------------------------
+
+function showResult(data) {
+
+                                    document.getElementById("result").textContent =
+                                        JSON.stringify(data, null, 2);
+}
+
+function clearResult() {
+                                    document.getElementById("result").textContent =
+                                        "Oczekiwanie na zapytanie API...";
+}
+
+// --------------------------------------------------
+// MESSAGES
+// --------------------------------------------------
+
+function message(id, text, success) {
+
+                                    const element = document.getElementById(id);
+
+                                    element.style.display = "block";
+                                    element.className = "message " + (success ? "success" : "error");
+                                    element.textContent = text;
+}
+
+// --------------------------------------------------
+// HEALTH CHECK
+// --------------------------------------------------
+
+async function checkHealth() {
+
+                                    const result = await request("/health");
+
+                                    const status = document.getElementById("healthStatus");
+                                    const apiStatus = document.getElementById("apiStatus");
+
+                                    if (result.ok) {
+                                        status.textContent = "Online";
+                                        apiStatus.textContent = "🟢 API Online";
+                                        apiStatus.style.background = "#065f46";
+                                    } else {
+                                        status.textContent = "Offline";
+                                        apiStatus.textContent = "🔴 API Offline";
+                                        apiStatus.style.background = "#991b1b";
+                                    }
+}
+
+// --------------------------------------------------
+// AUTH STATUS
+// --------------------------------------------------
+
+function getJwtPayload(jwt) {
+                            try {
+                                const part = jwt.split(".")[1];
+                                if (!part) return null;
+                                const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+                                const padded = base64.padEnd(base64.length + (4 - base64.length % 4) % 4, "=");
+                                return JSON.parse(decodeURIComponent(
+                                    atob(padded).split("").map(char =>
+                                        "%" + char.charCodeAt(0).toString(16).padStart(2, "0")
+                                    ).join("")
+                                ));
+                            } catch {
+                                return null;
+                            }
+}
+
+function updateAuthStatus(messageText = "") {
+                            const header = document.getElementById("authHeaderStatus");
+                            const status = document.getElementById("authStatus");
+                            const userInfo = document.getElementById("authUserInfo");
+                            const headerLogout = document.getElementById("headerLogoutButton");
+                            const dashboardLogout = document.getElementById("dashboardLogoutButton");
+
+                            token = sessionStorage.getItem("jwtToken") || token || "";
+                            const payload = token ? getJwtPayload(token) : null;
+                            const exp = payload?.exp ? Number(payload.exp) : null;
+                            const expired = exp ? exp * 1000 <= Date.now() : false;
+                            const hasToken = Boolean(token);
+                            const usableToken = hasToken && !expired;
+
+                            const name = payload?.name || payload?.unique_name ||
+                                payload?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"];
+                            const email = payload?.email ||
+                                payload?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"];
+                            const identity = [name, email].filter(Boolean).join(" • ");
+
+                            if (header) {
+                                header.textContent = usableToken ? "🟡 Token zapisany" :
+                                    expired ? "🔴 Token wygasł" : "🔴 Niezalogowany";
+                                header.style.background = usableToken ? "#854d0e" : "#7f1d1d";
+                            }
+                            if (status) {
+                                status.textContent = usableToken ? "Token zapisany" :
+                                    expired ? "Token wygasł" : "Niezalogowany";
+                                status.style.color = usableToken ? "#b45309" : "#dc2626";
+                            }
+                            if (userInfo) {
+                                userInfo.textContent = messageText || identity ||
+                                    (usableToken
+                                        ? "Token zapisany. Serwer potwierdzi jego ważność przy żądaniu do API."
+                                        : expired ? "Zaloguj się ponownie." : "Brak aktywnej sesji.");
+                            }
+                            if (headerLogout) headerLogout.style.display = hasToken ? "inline-block" : "none";
+                            if (dashboardLogout) dashboardLogout.style.display = hasToken ? "inline-block" : "none";
+}
+
+// --------------------------------------------------
+// REGISTER USER
+// POST /api/Users/register
+// --------------------------------------------------
+
+async function registerUser() {
+
+                                    const firstName = document.getElementById("regFirstName").value.trim();
+                                    const lastName = document.getElementById("regLastName").value.trim();
+                                    const email = document.getElementById("regEmail").value.trim();
+                                    const password = document.getElementById("regPassword").value;
+
+                                    if (!firstName || !lastName || !email || !password) {
+                                        message("registerMessage", "Wypełnij wszystkie pola.", false);
+                                        return;
+                                    }
+
+                                    const button = document.getElementById("registerButton");
+                                    button.disabled = true;
+
+                                    const result = await request("/api/Users/register", "POST", {
+                                        firstName,
+                                        lastName,
+                                        email,
+                                        password
+                                    });
+
+                                    button.disabled = false;
+
+                                    if (result.ok) {
+
+                                        message(
+                                            "registerMessage",
+                                            "Użytkownik został poprawnie zarejestrowany. ID: " +
+                                            (result.data?.userId || "brak w odpowiedzi"),
+                                            true
+                                        );
+
+                                        document.getElementById("regFirstName").value = "";
+                                        document.getElementById("regLastName").value = "";
+                                        document.getElementById("regEmail").value = "";
+                                        document.getElementById("regPassword").value = "";
+
+                                    } else {
+
+                                        message(
+                                            "registerMessage",
+                                            typeof result.data === "string"
+                                                ? result.data
+                                                : "Rejestracja nie powiodła się. Sprawdź odpowiedź API.",
+                                            false
+                                        );
+                                    }
+}
+
+// --------------------------------------------------
+// LOGIN
+// POST /api/Users/login
+// --------------------------------------------------
+
+async function loginUser() {
+
+                                    const email = document.getElementById("loginEmail").value.trim();
+                                    const password = document.getElementById("loginPassword").value;
+
+                                    if (!email || !password) {
+                                        message("loginMessage", "Wprowadź email i hasło.", false);
+                                        return;
+                                    }
+
+                                    const result = await request("/api/Users/login", "POST", {
+                                        email,
+                                        password
+                                    });
+
+                                    if (result.ok) {
+
+                                        const data = result.data || {};
+
+                                        const jwt = data.token || data.Token ||
+                                                    data.accessToken || data.jwt;
+
+                                        if (jwt) {
+
+                                            token = jwt;
+                                            sessionStorage.setItem("jwtToken", token);
+
+                                            document.getElementById("tokenInput").value = token;
+
+                                            updateAuthStatus("Logowanie zakończone. Token zapisany w tej sesji przeglądarki.");
+
+                                            message("loginMessage", "Logowanie zakończone sukcesem. Token został zapisany.", true);
+
+                                        } else {
+
+                                            message(
+                                                "loginMessage",
+                                                "Nie znaleziono tokenu w odpowiedzi serwera.",
+                                                false
+                                            );
+                                        }
+
+                                    } else {
+
+                                        message(
+                                            "loginMessage",
+                                            "Nieprawidłowy email lub hasło.",
+                                            false
+                                        );
+                                    }
+}
+
+// --------------------------------------------------
+// JWT
+// --------------------------------------------------
+
+function saveToken() {
+
+                                    token = document.getElementById("tokenInput").value.trim();
+
+                                    if (token) {
+                                        sessionStorage.setItem("jwtToken", token);
+                                    } else {
+                                        sessionStorage.removeItem("jwtToken");
+                                    }
+
+                                    updateAuthStatus();
+
+                                    alert("Token został zaktualizowany.");
+}
+
+function clearToken() {
+
+                                    token = "";
+
+                                    sessionStorage.removeItem("jwtToken");
+
+                                    document.getElementById("tokenInput").value = "";
+
+                                    updateAuthStatus();
+
+                                    alert("Token został usunięty.");
+}
+
+// --------------------------------------------------
+// GET USERS
+// GET /api/Users
+// --------------------------------------------------
+
+async function loadUsers() {
+                                    const warning = document.getElementById("usersAuthWarning");
+                                    const tbody = document.getElementById("usersTable");
+
+                                    warning.style.display = "none";
+
+                                    if (!token) {
+                                        warning.style.display = "block";
+                                        tbody.innerHTML = '<tr><td colspan="5">Zaloguj się, aby pobrać listę użytkowników.</td></tr>';
+                                        document.getElementById("userCount").textContent = "--";
+                                        return;
+                                    }
+
+                                    const result = await request("/api/Users");
+
+                                    if (result.status === 401) {
+                                        warning.style.display = "block";
+                                        tbody.innerHTML = '<tr><td colspan="5">Sesja wygasła. Zaloguj się ponownie.</td></tr>';
+                                        document.getElementById("userCount").textContent = "--";
+                                        updateAuthStatus("Sesja wygasła lub brak autoryzacji. Zaloguj się ponownie.");
+                                        return;
+                                    }
+
+                                    if (!result.ok) {
+                                        tbody.textContent = "Nie udało się pobrać użytkowników. Spróbuj ponownie.";
+                                        return;
+                                    }
+
+                                    const users = Array.isArray(result.data)
+                                        ? result.data
+                                        : result.data?.$values;
+
+                                    if (!Array.isArray(users)) {
+                                        tbody.textContent = "Nieoczekiwany format odpowiedzi API.";
+                                        return;
+                                    }
+
+                                    document.getElementById("userCount").textContent = users.length;
+                                    tbody.replaceChildren();
+
+                                    if (users.length === 0) {
+                                        const row = tbody.insertRow();
+                                        const cell = row.insertCell();
+                                        cell.colSpan = 5;
+                                        cell.textContent = "Brak użytkowników.";
+                                        return;
+                                    }
+
+                                    users.forEach(user => {
+                                        const row = tbody.insertRow();
+                                        const values = [
+                                            user.id,
+                                            user.username,
+                                            user.firstName,
+                                            user.lastName,
+                                            user.email
+                                        ];
+
+                                        values.forEach(value => {
+                                            const cell = row.insertCell();
+                                            cell.textContent = value ?? "";
+                                        });
+                                    });
+}
+
+// --------------------------------------------------
+// GET USER
+// GET /api/Users/{id}
+// --------------------------------------------------
+
+async function getUser() {
+
+                                    const id = document.getElementById("searchUserId").value.trim();
+
+                                    if (!id) {
+                                        alert("Wprowadź ID użytkownika.");
+                                        return;
+                                    }
+
+                                    await request("/api/Users/" + encodeURIComponent(id));
+}
+
+// --------------------------------------------------
+// UPDATE USER
+// PUT /api/Users/{id}
+// --------------------------------------------------
+
+async function updateUser() {
+
+                                    const id = document.getElementById("editId").value.trim();
+
+                                    if (!id) {
+                                        message("editMessage", "Wprowadź ID użytkownika.", false);
+                                        return;
+                                    }
+
+                                    const body = {
+                                        firstName: document.getElementById("editFirstName").value.trim(),
+                                        lastName: document.getElementById("editLastName").value.trim(),
+                                        email: document.getElementById("editEmail").value.trim(),
+                                        password: document.getElementById("editPassword").value
+                                    };
+
+                                    Object.keys(body).forEach(key => {
+                                        if (!body[key]) delete body[key];
+                                    });
+
+                                    if (Object.keys(body).length === 0) {
+                                        message("editMessage", "Wprowadź przynajmniej jedną zmianę.", false);
+                                        return;
+                                    }
+
+                                    const result = await request(
+                                        "/api/Users/" + encodeURIComponent(id),
+                                        "PUT",
+                                        body
+                                    );
+
+                                    message(
+                                        "editMessage",
+                                        result.ok ? "Dane użytkownika zostały zaktualizowane." :
+                                                    "Nie udało się zaktualizować użytkownika.",
+                                        result.ok
+                                    );
+}
+
+// --------------------------------------------------
+// DELETE USER
+// DELETE /api/Users/{id}
+// --------------------------------------------------
+
+async function deleteUser() {
+
+                                    const id = document.getElementById("deleteId").value.trim();
+
+                                    if (!id) {
+                                        alert("Wprowadź ID użytkownika.");
+                                        return;
+                                    }
+
+                                    if (!confirm("Czy na pewno chcesz usunąć tego użytkownika?")) {
+                                        return;
+                                    }
+
+                                    const result = await request(
+                                        "/api/Users/" + encodeURIComponent(id),
+                                        "DELETE"
+                                    );
+
+                                    if (result.ok) {
+                                        alert("Użytkownik został usunięty.");
+                                        loadUsers();
+                                    }
+}
+
+// --------------------------------------------------
+// CREATE TASK
+// POST /api/Tasks
+// --------------------------------------------------
+
+async function loadTaskUsers() {
+                            const select = document.getElementById("taskUserId");
+                            select.replaceChildren(new Option("Ładowanie użytkowników...", ""));
+
+                            if (!token) {
+                                select.replaceChildren(new Option("Zaloguj się, aby pobrać użytkowników", ""));
+                                message("taskMessage", "Zaloguj się, aby pobrać listę użytkowników.", false);
+                                return;
+                            }
+
+                            const result = await request("/api/Users");
+                            if (!result.ok) {
+                                select.replaceChildren(new Option(
+                                    result.status === 401 ? "Brak autoryzacji — zaloguj się ponownie" : "Nie udało się pobrać użytkowników",
+                                    ""
+                                ));
+                                return;
+                            }
+
+                            const users = Array.isArray(result.data)
+                                ? result.data
+                                : result.data?.$values;
+
+                            if (!Array.isArray(users) || users.length === 0) {
+                                select.replaceChildren(new Option("Brak użytkowników", ""));
+                                return;
+                            }
+
+                            select.replaceChildren(new Option("Wybierz użytkownika...", ""));
+
+                            users.forEach(user => {
+                                if (!user.id) return;
+                                const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
+                                const label = `${fullName || user.username || user.email || "Użytkownik"}${user.email ? " — " + user.email : ""}`;
+                                const option = new Option(label, user.id);
+                                select.add(option);
+                            });
+
+                            if (select.options.length === 1) {
+                                select.replaceChildren(new Option("Brak użytkowników z poprawnym ID", ""));
+                            } else {
+                                message("taskMessage", `Pobrano ${select.options.length - 1} użytkowników. Wybierz osobę z listy.`, true);
+                            }
+}
+
+async function createTask() {
+                            const title = document.getElementById("taskTitle").value.trim();
+                            const description = document.getElementById("taskDescription").value.trim();
+                            const userId = document.getElementById("taskUserId").value.trim();
+                            const button = document.getElementById("createTaskButton");
+
+                            if (!token) {
+                                message("taskMessage", "Najpierw zaloguj się. Utworzenie zadania wymaga tokenu JWT.", false);
+                                showPage("login");
+                                return;
+                            }
+
+                            if (!title || !description || !userId) {
+                                message("taskMessage", "Wypełnij tytuł, opis i ID użytkownika.", false);
+                                return;
+                            }
+
+                            const body = { title, description, userId };
+                            button.disabled = true;
+                            const result = await request("/api/Tasks", "POST", body);
+                            button.disabled = false;
+
+                            if (result.ok) {
+                                message("taskMessage", "Zadanie zostało utworzone pomyślnie.", true);
+                                document.getElementById("taskTitle").value = "";
+                                document.getElementById("taskDescription").value = "";
+                                document.getElementById("taskUserId").value = "";
+                            } else {
+                                const details = typeof result.data === "string"
+                                    ? result.data
+                                    : JSON.stringify(result.data || {});
+                                message("taskMessage", "Nie udało się utworzyć zadania (HTTP " +
+                                    result.status + "). " + details, false);
+                            }
+}
+
+function clearTaskForm() {
+                            document.getElementById("taskTitle").value = "";
+                            document.getElementById("taskDescription").value = "";
+                            document.getElementById("taskUserId").value = "";
+                            const msg = document.getElementById("taskMessage");
+                            msg.style.display = "none";
+                            msg.textContent = "";
+}
+
+// --------------------------------------------------
+// GET TASK
+// GET /api/Tasks/{id}
+// --------------------------------------------------
+
+async function getTask() {
+
+                                    const id = document.getElementById("taskId").value.trim();
+
+                                    if (!id) {
+                                        alert("Wprowadź ID zadania.");
+                                        return;
+                                    }
+
+                                    await request("/api/Tasks/" + encodeURIComponent(id));
+}
+
+// --------------------------------------------------
+// REPORT
+// GET /reports/new-users
+// --------------------------------------------------
+
+async function loadReport() {
+                            const warning = document.getElementById("reportAuthWarning");
+                            const from = document.getElementById("reportFrom").value;
+                            const to = document.getElementById("reportTo").value;
+
+                            // Ukryj poprzedni komunikat przed kolejną próbą.
+                            warning.style.display = "none";
+
+                            if (!token) {
+                                warning.style.display = "block";
+                                message("reportMessage", "", false);
+                                return;
+                            }
+
+                            if (!from || !to) {
+                                message("reportMessage", "Wybierz datę początkową i końcową.", false);
+                                return;
+                            }
+                            if (from > to) {
+                                message("reportMessage", "Data „od” nie może być późniejsza niż data „do”.", false);
+                                return;
+                            }
+
+                            const result = await request(
+                                "/reports/new-users?from=" + encodeURIComponent(from) +
+                                "&to=" + encodeURIComponent(to)
+                            );
+
+                            if (result.status === 401) {
+                                warning.style.display = "block";
+                                message("reportMessage", "", false);
+                                updateAuthStatus("Sesja wygasła lub brak autoryzacji. Zaloguj się ponownie.");
+                                return;
+                            }
+
+                            if (result.ok) {
+                                const count = result.data?.newUsers ?? result.data?.NewUsers ?? 0;
+                                document.getElementById("newUsersReportResult").textContent =
+                                    "Liczba nowych użytkowników: " + count +
+                                    " (od " + from + " do " + to + ")";
+                                message("reportMessage", "Raport został wygenerowany.", true);
+                            } else {
+                                message("reportMessage", "Nie udało się wygenerować raportu. Sprawdź dane i spróbuj ponownie.", false);
+                            }
+}
+
+async function loadTasksReport() {
+                            const tbody = document.getElementById("tasksReportTable");
+
+                            if (!token) {
+                                allTasksForReport = [];
+                                tbody.innerHTML = '<tr><td colspan="6">Zaloguj się, aby wyświetlić raport zadań.</td></tr>';
+                                document.getElementById("tasksReportCount").textContent = "Wymagane logowanie.";
+                                message("tasksReportMessage", "Brak autoryzacji — zaloguj się, aby pobrać raport zadań.", false);
+                                return;
+                            }
+
+                            tbody.innerHTML = '<tr><td colspan="6">Pobieranie zadań...</td></tr>';
+
+                            const result = await request("/reports/tasks");
+
+                            if (result.status === 401) {
+                                allTasksForReport = [];
+                                tbody.innerHTML = '<tr><td colspan="6">Zaloguj się ponownie, aby wyświetlić raport zadań.</td></tr>';
+                                document.getElementById("tasksReportCount").textContent = "Wymagane ponowne logowanie.";
+                                message("tasksReportMessage", "Sesja wygasła lub brak autoryzacji. Zaloguj się ponownie.", false);
+                                updateAuthStatus("Sesja wygasła lub brak autoryzacji. Zaloguj się ponownie.");
+                                return;
+                            }
+
+                            if (!result.ok) {
+                                allTasksForReport = [];
+                                tbody.innerHTML = '<tr><td colspan="6">Nie udało się pobrać zadań. Sprawdź logowanie i endpoint /reports/tasks.</td></tr>';
+                                document.getElementById("tasksReportCount").textContent =
+                                    "Błąd pobierania (HTTP " + result.status + ")";
+                                return;
+                            }
+
+                            const data = result.data;
+                            allTasksForReport = Array.isArray(data) ? data :
+                                (Array.isArray(data?.tasks) ? data.tasks :
+                                (Array.isArray(data?.$values) ? data.$values : []));
+
+                            filterTasksReport();
+}
+
+function filterTasksReport() {
+                            const query = document.getElementById("taskReportSearch").value.trim().toLocaleLowerCase();
+                            const tbody = document.getElementById("tasksReportTable");
+                            const filtered = allTasksForReport.filter(task => {
+                                const user = task.user || task.User || {};
+                                const values = [
+                                    task.id, task.title, task.description, task.userId,
+                                    user.username, user.firstName, user.lastName, user.email
+                                ];
+                                return values.some(value =>
+                                    String(value ?? "").toLocaleLowerCase().includes(query)
+                                );
+                            });
+
+                            tbody.replaceChildren();
+
+                            if (filtered.length === 0) {
+                                const row = tbody.insertRow();
+                                const cell = row.insertCell();
+                                cell.colSpan = 6;
+                                cell.textContent = allTasksForReport.length
+                                    ? "Brak zadań pasujących do filtra."
+                                    : "Brak zadań do wyświetlenia.";
+                            } else {
+                                filtered.forEach(task => {
+                                    const user = task.user || task.User || {};
+                                    const fullName = [user.firstName || user.FirstName, user.lastName || user.LastName]
+                                        .filter(Boolean).join(" ") ||
+                                        user.username || user.Username || "—";
+                                    const values = [
+                                        task.id || task.Id,
+                                        task.title || task.Title,
+                                        task.description || task.Description,
+                                        fullName,
+                                        user.email || user.Email || "—",
+                                        task.userId || task.UserId
+                                    ];
+                                    const row = tbody.insertRow();
+                                    values.forEach(value => {
+                                        const cell = row.insertCell();
+                                        cell.textContent = value ?? "";
+                                    });
+                                });
+                            }
+
+                            document.getElementById("tasksReportCount").textContent =
+                                "Wyświetlono " + filtered.length + " z " + allTasksForReport.length + " zadań.";
+}
+
+// --------------------------------------------------
+// SWAGGER
+// --------------------------------------------------
+
+function openSwagger() {
+                                    window.open("/swagger/index.html", "_blank");
+}
+
+// --------------------------------------------------
+// INITIALIZATION
+// --------------------------------------------------
+
+checkHealth();
+updateAuthStatus();
+
+const today = new Date();
+const todayText = today.toISOString().slice(0, 10);
+const firstDay = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
+document.getElementById("reportFrom").value = firstDay;
+document.getElementById("reportTo").value = todayText;
+
+    </script>
+
+</body>
+</html>
